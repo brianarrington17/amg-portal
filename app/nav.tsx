@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { ROLE_LABEL } from "@/lib/data";
 import type { Me } from "@/lib/session";
+import { NavMenu } from "./nav-menu";
 
-export function Nav({ me, active }: { me: Me; active: "board" | "entry" }) {
+export type Page = "board" | "scoreboard" | "daypart" | "entry";
+
+export function Nav({ me, active }: { me: Me; active: Page }) {
   return (
     <header className="top">
       <div className="wrap bar">
@@ -11,7 +14,14 @@ export function Nav({ me, active }: { me: Me; active: "board" | "entry" }) {
           <span>Portal</span>
         </Link>
         <nav>
-          <Link href="/" aria-current={active === "board" ? "page" : undefined}>Drive-thru board</Link>
+          <NavMenu
+            label="Drive-Thru"
+            items={[
+              { href: "/scoreboard", label: "D/T Scorecard", current: active === "scoreboard" },
+              { href: "/", label: "D/T Day Data", current: active === "board" },
+              { href: "/daypart", label: "D/T Daypart Data", current: active === "daypart" },
+            ]}
+          />
           <Link href="/entry" aria-current={active === "entry" ? "page" : undefined}>Log a day</Link>
         </nav>
         <form action="/auth/signout" method="post" className="who">

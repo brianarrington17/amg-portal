@@ -5,6 +5,7 @@ import { addDays, int, isYmd, mss, money, niceDate, todayET } from "@/lib/format
 import { BRAND_NAME, THEME_OF, themeFor } from "@/lib/theme";
 import { Nav } from "./nav";
 import { StoreBand } from "./store-band";
+import { DayStep } from "./day-step";
 
 const DEFAULT_GOAL = { total_sec: 240, window_sec: 60, menu_sec: 45 };
 
@@ -98,15 +99,7 @@ export default async function Board({ searchParams }: PageProps<"/">) {
                 </select>
               </label>
             )}
-            <div className="day-step">
-              <Link className="step" href={dayHref(addDays(day, -1))} aria-label={`Previous day, ${niceDate(addDays(day, -1))}`}>‹</Link>
-              <label>Day<input type="date" name="date" defaultValue={day} max={today} /></label>
-              {day < today ? (
-                <Link className="step" href={dayHref(addDays(day, 1))} aria-label={`Next day, ${niceDate(addDays(day, 1))}`}>›</Link>
-              ) : (
-                <span className="step off" aria-hidden="true">›</span>
-              )}
-            </div>
+            <DayStep day={day} today={today} href={dayHref} />
             <input type="hidden" name="store" value={trendStore} />
             <button>Show</button>
           </div>
