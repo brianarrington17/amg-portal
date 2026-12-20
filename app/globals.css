@@ -83,5 +83,9 @@ tfoot td{font-weight:600;border-top:2px solid var(--brand)}
 .band-mark{background:#fff;color:var(--brand);border-radius:8px;padding:8px 12px;font-weight:800;font-size:18px;white-space:nowrap}
 [data-theme=exxon] .band-mark{color:#CF1124}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:8px;vertical-align:0;background:var(--brand);box-shadow:0 0 0 2px var(--brand-2)}
+.day-step{display:flex;gap:6px;align-items:end}
+.step{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--control);border-radius:8px;background:#fff;color:var(--ink)!important;text-decoration:none;font-size:26px;line-height:1}
+.step:hover{background:var(--tint)}
+.step.off{opacity:.35}
 @media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.entry{grid-template-columns:minmax(0,1fr)}.who span{display:none}.top nav{order:3;flex-basis:100%;margin-bottom:6px}.logo-plate img{height:30px}.band-logo{height:48px}.store-band h2{font-size:20px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td:first-child{padding-inline-start:0;font-weight:600}.stack td:empty{display:none}}

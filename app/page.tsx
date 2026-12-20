@@ -67,6 +67,13 @@ export default async function Board({ searchParams }: PageProps<"/">) {
   const theme = themeFor(dtStores);
   const one = dtStores.length === 1 ? dtStores[0] : undefined;
   const chip = (s: Store) => (theme === "amg" ? <i className="dot" data-theme={THEME_OF[s.brand]} aria-hidden="true" /> : null);
+  // Arrow links keep the leader and store picks while moving one day.
+  const dayHref = (d: string) => {
+    const q = new URLSearchParams({ date: d });
+    if (leaderId !== "all") q.set("leader", leaderId);
+    if (trendStore !== "all") q.set("store", trendStore);
+    return `/?${q}`;
+  };
   const title = leader ? `${leader.name}'s stores` : me.role === "company_admin" ? "All stores" : "Your stores";
 
   return (
@@ -91,7 +98,15 @@ export default async function Board({ searchParams }: PageProps<"/">) {
                 </select>
               </label>
             )}
-            <label>Day<input type="date" name="date" defaultValue={day} max={today} /></label>
+            <div className="day-step">
+              <Link className="step" href={dayHref(addDays(day, -1))} aria-label={`Previous day, ${niceDate(addDays(day, -1))}`}>‹</Link>
+              <label>Day<input type="date" name="date" defaultValue={day} max={today} /></label>
+              {day < today ? (
+                <Link className="step" href={dayHref(addDays(day, 1))} aria-label={`Next day, ${niceDate(addDays(day, 1))}`}>›</Link>
+              ) : (
+                <span className="step off" aria-hidden="true">›</span>
+              )}
+            </div>
             <input type="hidden" name="store" value={trendStore} />
             <button>Show</button>
           </div>
