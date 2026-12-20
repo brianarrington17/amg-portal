@@ -10,7 +10,11 @@ export async function signIn(formData: FormData) {
   if (!email || !password) redirect("/login?error=missing");
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect("/login?error=invalid");
+  if (error) {
+    // Pass Supabase's own reason along so problems can be diagnosed from the page.
+    const why = [error.code, error.status, error.message].filter(Boolean).join(" · ").slice(0, 160);
+    redirect(`/login?error=invalid&why=${encodeURIComponent(why)}`);
+  }
   redirect("/");
 }
 

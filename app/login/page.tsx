@@ -21,6 +21,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" /></label>
         {error && <p className="msg bad" role="alert">{error}</p>}
+        {typeof sp.why === "string" && <p className="note">Details: {sp.why} · server: {supabaseHost()}</p>}
         {sp.sent && <p className="msg good" role="status">If that email has a login, a reset link is on its way.</p>}
         <button formAction={signIn}>Sign in</button>
         <button formAction={sendReset} className="ghost" formNoValidate>Forgot password</button>
@@ -28,4 +29,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <p className="note">New managers get an email invite from the Support Center. There is no public sign-up.</p>
     </main>
   );
+}
+
+function supabaseHost() {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").host.split(".")[0] + " / key " + (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "missing").slice(0, 18) + "…";
+  } catch {
+    return "URL setting missing or invalid";
+  }
 }
