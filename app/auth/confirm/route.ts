@@ -2,7 +2,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-// Invite and password-reset emails link here (see README for the email templates).
+// Invite and password-reset emails link here.
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const token_hash = searchParams.get("token_hash");
@@ -10,6 +10,18 @@ export async function GET(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.search = "";
 
+  // Default Supabase emails (PKCE): ?code=...
+  const code = searchParams.get("code");
+  if (code) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      url.pathname = searchParams.get("next") === "/auth/set-password" ? "/auth/set-password" : "/";
+      return NextResponse.redirect(url);
+    }
+  }
+
+  // Custom email templates: ?token_hash=...&type=...
   if (token_hash && type) {
     const supabase = await createClient();
     const { error } = await supabase.auth.verifyOtp({ type, token_hash });

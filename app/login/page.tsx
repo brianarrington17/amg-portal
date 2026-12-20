@@ -1,4 +1,5 @@
 import { signIn, sendReset } from "./actions";
+import { LinkHandler } from "./link-handler";
 
 const ERRORS: Record<string, string> = {
   missing: "Enter your email and password.",
@@ -15,6 +16,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="auth">
       <h1>AMG Portal</h1>
       <p className="sub">Arrington Management Group · sign in with your own login</p>
+      <LinkHandler />
       <form className="card stack-form">
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" /></label>

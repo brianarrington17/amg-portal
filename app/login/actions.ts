@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,8 +18,10 @@ export async function sendReset(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) redirect("/login?error=missing-email");
   const supabase = await createClient();
-  // The reset email's link is set in Supabase's "Reset Password" template (see README).
-  await supabase.auth.resetPasswordForEmail(email);
+  const h = await headers();
+  const origin = h.get("origin") ?? `https://${h.get("host")}`;
+  // The email link returns to /auth/confirm, which signs them in and opens Set password.
+  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/confirm?next=/auth/set-password` });
   // Same message whether or not the email exists, so the form can't be used to look people up.
   redirect("/login?sent=1");
 }
