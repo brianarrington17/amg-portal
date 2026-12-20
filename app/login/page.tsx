@@ -1,0 +1,29 @@
+import { signIn, sendReset } from "./actions";
+
+const ERRORS: Record<string, string> = {
+  missing: "Enter your email and password.",
+  "missing-email": "Enter your email, then click Forgot password.",
+  invalid: "That email and password don't match an active login.",
+  link: "That link has expired or was already used. Ask for a new one.",
+  inactive: "This login has been turned off. Contact the Support Center.",
+};
+
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const sp = await searchParams;
+  const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
+  return (
+    <main className="auth">
+      <h1>AMG Portal</h1>
+      <p className="sub">Arrington Management Group · sign in with your own login</p>
+      <form className="card stack-form">
+        <label>Email<input name="email" type="email" autoComplete="email" required /></label>
+        <label>Password<input name="password" type="password" autoComplete="current-password" /></label>
+        {error && <p className="msg bad" role="alert">{error}</p>}
+        {sp.sent && <p className="msg good" role="status">If that email has a login, a reset link is on its way.</p>}
+        <button formAction={signIn}>Sign in</button>
+        <button formAction={sendReset} className="ghost" formNoValidate>Forgot password</button>
+      </form>
+      <p className="note">New managers get an email invite from the Support Center. There is no public sign-up.</p>
+    </main>
+  );
+}
