@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "AMG",
     start_url: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#1240e0",
+    background_color: "#F5F3EF",
+    theme_color: "#26282C",
     icons: [{ src: "/favicon.ico", sizes: "any", type: "image/x-icon" }],
   };
 }

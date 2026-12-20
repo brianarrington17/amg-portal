@@ -14,8 +14,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
   return (
     <main className="auth">
+      <img className="logo" src="/brand/amg-logo.png" alt="AMG, Arrington Management Group, LLC" width={320} height={132} />
+      <div className="auth-band" aria-hidden="true" />
       <h1>AMG Portal</h1>
-      <p className="sub">Arrington Management Group · sign in with your own login</p>
+      <p className="sub">Sign in with your own login</p>
       <LinkHandler />
       <form className="card stack-form">
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>

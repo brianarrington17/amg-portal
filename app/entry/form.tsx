@@ -3,6 +3,8 @@
 import { useActionState, useEffect, useMemo, useState } from "react";
 import type { Entry, Store } from "@/lib/data";
 import { mss } from "@/lib/format";
+import { THEME_OF } from "@/lib/theme";
+import { StoreBand } from "../store-band";
 import { saveDay, type SaveState } from "./actions";
 
 type Props = { stores: Store[]; entries: Entry[]; today: string; initialStore?: string; initialDate?: string };
@@ -44,7 +46,12 @@ export function EntryForm({ stores, entries, today, initialStore, initialDate }:
   const set = (k: keyof Values) => (ev: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setVals((v) => ({ ...v, [k]: ev.target.value }));
 
+  const current = stores.find((s) => s.id === store) ?? stores[0];
+
+  // The form wears the picked store's brand theme.
   return (
+    <section className="stack-form" data-theme={THEME_OF[current.brand]}>
+    <StoreBand brand={current.brand} title={current.name} sub={current.location} />
     <form action={action} className="card entry">
       <label>Store
         <select name="store" value={store} onChange={(e) => { setStore(e.target.value); try { localStorage.setItem("amg-store", e.target.value); } catch {} }}>
@@ -68,5 +75,6 @@ export function EntryForm({ stores, entries, today, initialStore, initialDate }:
         ) : null}
       </div>
     </form>
+    </section>
   );
 }

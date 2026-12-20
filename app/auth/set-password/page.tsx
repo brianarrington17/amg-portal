@@ -17,6 +17,8 @@ export default async function SetPasswordPage({ searchParams }: PageProps<"/auth
   const { data: me } = await supabase.from("profiles").select("full_name").eq("id", data.claims.sub).maybeSingle();
   return (
     <main className="auth">
+      <img className="logo" src="/brand/amg-logo.png" alt="AMG, Arrington Management Group, LLC" width={320} height={132} />
+      <div className="auth-band" aria-hidden="true" />
       <h1>Set your password</h1>
       <p className="sub">{String(data.claims.email ?? "")}</p>
       <form action={setPassword} className="card stack-form">

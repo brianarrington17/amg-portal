@@ -6,7 +6,10 @@ export function Nav({ me, active }: { me: Me; active: "board" | "entry" }) {
   return (
     <header className="top">
       <div className="wrap bar">
-        <Link href="/" className="brand">AMG Portal</Link>
+        <Link href="/" className="brand" aria-label="AMG Portal home">
+          <span className="logo-plate"><img src="/brand/amg-logo.png" alt="AMG" width={320} height={132} /></span>
+          <span>Portal</span>
+        </Link>
         <nav>
           <Link href="/" aria-current={active === "board" ? "page" : undefined}>Drive-thru board</Link>
           <Link href="/entry" aria-current={active === "entry" ? "page" : undefined}>Log a day</Link>

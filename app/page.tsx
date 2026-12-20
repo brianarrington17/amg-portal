@@ -2,7 +2,9 @@ import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { aggregate, type Entry, type Goal, type Store } from "@/lib/data";
 import { addDays, int, isYmd, mss, money, niceDate, todayET } from "@/lib/format";
+import { BRAND_NAME, THEME_OF, themeFor } from "@/lib/theme";
 import { Nav } from "./nav";
+import { StoreBand } from "./store-band";
 
 const DEFAULT_GOAL = { total_sec: 240, window_sec: 60, menu_sec: 45 };
 
@@ -61,12 +63,23 @@ export default async function Board({ searchParams }: PageProps<"/">) {
     const good = lowerBetter ? d <= 0 : d >= 0;
     return <span className={`chg ${good ? "ok" : "no"}`}>{d >= 0 ? "+" : "−"}{fmt(Math.abs(d))} vs last {niceDate(prev, { weekday: "short" })}</span>;
   };
+  // One brand on screen (e.g. a GM's own store) wears that brand's theme; mixed brands stay AMG.
+  const theme = themeFor(dtStores);
+  const one = dtStores.length === 1 ? dtStores[0] : undefined;
+  const chip = (s: Store) => (theme === "amg" ? <i className="dot" data-theme={THEME_OF[s.brand]} aria-hidden="true" /> : null);
   const title = leader ? `${leader.name}'s stores` : me.role === "company_admin" ? "All stores" : "Your stores";
 
   return (
-    <>
+    <div className="page" data-theme={theme}>
       <Nav me={me} active="board" />
       <main className="wrap">
+        {theme !== "amg" && (
+          <StoreBand
+            brand={dtStores[0].brand}
+            title={one ? one.name : `${BRAND_NAME[dtStores[0].brand]} stores`}
+            sub={one ? one.location : `${dtStores.length} locations`}
+          />
+        )}
         <form className="filters" method="get">
           <h1>{title} · {niceDate(day)}</h1>
           <div className="row">
@@ -104,7 +117,7 @@ export default async function Board({ searchParams }: PageProps<"/">) {
                     const g = goalFor(s);
                     return e ? (
                       <tr key={s.id}>
-                        <td><Link href={`/entry?store=${s.id}&date=${day}`}>{s.name}</Link><span className="loc">{s.location}{e.entered_by && names.get(e.entered_by) ? ` · by ${names.get(e.entered_by)}` : ""}</span></td>
+                        <td><Link href={`/entry?store=${s.id}&date=${day}`}>{chip(s)}{s.name}</Link><span className="loc">{s.location}{e.entered_by && names.get(e.entered_by) ? ` · by ${names.get(e.entered_by)}` : ""}</span></td>
                         <td>{int(e.cars)}</td>
                         <td className={cls(e.total_sec, g.total_sec)}>{mss(e.total_sec)}</td>
                         <td className={cls(e.window_sec, g.window_sec)}>{mss(e.window_sec)}</td>
@@ -115,7 +128,7 @@ export default async function Board({ searchParams }: PageProps<"/">) {
                       </tr>
                     ) : (
                       <tr key={s.id}>
-                        <td>{s.name}<span className="loc">{s.location}</span></td>
+                        <td>{chip(s)}{s.name}<span className="loc">{s.location}</span></td>
                         <td className="miss"><Link href={`/entry?store=${s.id}&date=${day}`}>Not logged</Link></td>
                         <td></td><td></td><td></td><td></td><td></td><td></td>
                       </tr>
@@ -170,7 +183,7 @@ export default async function Board({ searchParams }: PageProps<"/">) {
           </>
         )}
       </main>
-    </>
+    </div>
   );
 }
 
