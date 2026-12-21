@@ -133,3 +133,22 @@ tfoot td{font-weight:600;border-top:2px solid var(--brand)}
 .loc-inline{font:500 14px var(--font-inter),sans-serif;color:var(--mute)}
 @media(max-width:700px){.podium{grid-template-columns:minmax(0,1fr)}.pod.p1{order:0}.cats{grid-template-columns:minmax(0,1fr)}.lb li{grid-template-columns:2em minmax(0,1fr) 3em}.lb-bar{display:none}.chips{grid-column:2/-1}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.entry{grid-template-columns:minmax(0,1fr)}.who span{display:none}.top nav{order:3;flex-basis:100%;margin-bottom:6px}.logo-plate img{height:30px}.band-logo{height:48px}.store-band h2{font-size:20px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td:first-child{padding-inline-start:0;font-weight:600}.stack td:empty{display:none}.stack td[data-l]::before{content:attr(data-l);float:left;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-weight:500}}
+/* Daily Net Sales: three years side by side (oldest, last year, this year) */
+.sales-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}
+.sales-kpis .chips{margin:6px 0 4px}.sales-kpis .big{margin-top:2px}
+.sales-sec{display:grid;gap:12px}
+.sales-sec h2{display:flex;align-items:center;gap:8px}
+.yr-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}
+.yr-key li{display:flex;align-items:center;gap:6px}
+.yr-key i{width:12px;height:12px;border-radius:3px}
+.y0{background:var(--brand)}.y1{background:#9A9EA8}.y2{background:#C9CDD4}
+.yr-chart{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}
+.yr-group{margin:0;display:grid;gap:8px}
+.yr-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end;height:200px;border-bottom:2px solid var(--line)}
+.yr-col{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;gap:4px}
+.yr-col b{font-size:12px;font-weight:600;text-align:center;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.yr-col b.cy{color:var(--ink);font-weight:800}
+.yr-col i{display:block;min-height:2px;border-radius:6px 6px 0 0}
+.yr-group figcaption{display:grid;justify-items:center;text-align:center;gap:2px}
+.yr-store{font:800 17px var(--font-display),sans-serif}
+@media(max-width:700px){.sales-kpis{grid-template-columns:minmax(0,1fr)}.yr-bars{height:160px}}

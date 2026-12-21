@@ -3,7 +3,7 @@ import { ROLE_LABEL } from "@/lib/data";
 import type { Me } from "@/lib/session";
 import { NavMenu } from "./nav-menu";
 
-export type Page = "board" | "scoreboard" | "daypart" | "entry";
+export type Page = "board" | "scoreboard" | "daypart" | "sales" | "entry";
 
 export function Nav({ me, active }: { me: Me; active: Page }) {
   return (
@@ -21,6 +21,10 @@ export function Nav({ me, active }: { me: Me; active: Page }) {
               { href: "/", label: "D/T Day Data", current: active === "board" },
               { href: "/daypart", label: "D/T Daypart Data", current: active === "daypart" },
             ]}
+          />
+          <NavMenu
+            label="Sales"
+            items={[{ href: "/sales", label: "Daily Net Sales", current: active === "sales" }]}
           />
           <Link href="/entry" aria-current={active === "entry" ? "page" : undefined}>Log a day</Link>
         </nav>
