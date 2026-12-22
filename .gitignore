@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# drive-thru auto-import (local data and log)
+/hme-push/outbox/
+/hme-push/push.log

@@ -76,10 +76,10 @@ export default async function SalesPage({ searchParams }: PageProps<"/sales">) {
                     <span>{p.title} · {shown.length} stores</span>
                     <div className="big">{money(t[0].net)}</div>
                     <div className="chips">
-                      <Chip cur={t[0]} prev={t[1]} label={`vs ${yy[1]}`} />
                       <Chip cur={t[0]} prev={t[2]} label={`vs ${yy[2]}`} />
+                      <Chip cur={t[0]} prev={t[1]} label={`vs ${yy[1]}`} />
                     </div>
-                    <span>{yy[1]} {money(t[1].net)} · {yy[2]} {money(t[2].net)}</span>
+                    <span>{yy[2]} {money(t[2].net)} · {yy[1]} {money(t[1].net)}</span>
                     <span>{int(t[0].orders)} orders · {t[0].orders ? `$${(t[0].net / t[0].orders).toFixed(2)} avg` : "–"}</span>
                     {t[0].days < expected && <span className="miss">{t[0].days} of {expected} store-days on file</span>}
                   </div>
@@ -117,8 +117,8 @@ export default async function SalesPage({ searchParams }: PageProps<"/sales">) {
                             <span className="yr-store"><i className="dot" data-theme={THEME_OF[s.brand]} aria-hidden="true" />{s.name}</span>
                             <span className="loc">{s.location}</span>
                             <span className="chips">
-                              <Chip cur={ss[0]} prev={ss[1]} label={`vs ${yy[1]}`} />
                               <Chip cur={ss[0]} prev={ss[2]} label={`vs ${yy[2]}`} />
+                              <Chip cur={ss[0]} prev={ss[1]} label={`vs ${yy[1]}`} />
                             </span>
                             {short && (
                               <span className="miss note">
