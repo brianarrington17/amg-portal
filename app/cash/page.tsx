@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { addDays, int, isYmd, niceDate, todayET } from "@/lib/format";
-import { CASH_COLUMNS, SALES_COLUMNS, extrasTotal, overShort, registerDay, round2, usd, variance, weekStart, type CashRow, type DetailRow, type Line, type SalesDay } from "@/lib/cash";
+import { CASH_COLUMNS, DISCOUNTS, DISCOUNT_GROUPS, SALES_COLUMNS, extrasTotal, overShort, registerDay, round2, usd, variance, weekStart, type CashRow, type DetailRow, type Line, type SalesDay } from "@/lib/cash";
 import { THEME_OF } from "@/lib/theme";
 import { Nav } from "../nav";
 import { DayStep } from "../day-step";
@@ -72,6 +72,8 @@ export default async function CashPage({ searchParams }: PageProps<"/cash">) {
 
   const cur = ready ? result(store.id, day) : null;
   const week = ready ? Array.from({ length: 7 }, (_, i) => addDays(mon, i)).filter((d) => d <= today).map((d) => ({ d, ...result(store.id, d) })) : [];
+  // Monday through the picked day.
+  const weekDiscounts = DISCOUNTS.map((_, i) => round2(week.filter((w) => w.d <= day).reduce((a, w) => a + (w.reg?.discounts[i].amount ?? 0), 0)));
   const done = week.filter((w) => w.over != null);
 
   return (
@@ -126,8 +128,22 @@ export default async function CashPage({ searchParams }: PageProps<"/cash">) {
                     </table>
                     <dl className="cash-facts">
                       {cur.reg.counts.map((c) => <div key={c.label}><dt>{c.label}</dt><dd>{int(c.n)}</dd></div>)}
-                      <div><dt>Employee meals</dt><dd>{usd(cur.reg.employeeMeals)}</dd></div>
                     </dl>
+                    {DISCOUNT_GROUPS.map((g) => {
+                      const rows = DISCOUNTS.map((d, i) => ({ ...d, ...cur.reg!.discounts[i], week: weekDiscounts[i] })).filter((d) => d.group === g);
+                      return (
+                        <table key={g} className="cash-lines cash-disc">
+                          <thead><tr><th>{g}</th><th>Used</th><th>This day</th><th>Week so far</th></tr></thead>
+                          <tbody>
+                            {rows.map((d) => <tr key={d.name}><td>{d.label}</td><td>{int(d.used)}</td><td>{usd(d.amount)}</td><td>{usd(d.week)}</td></tr>)}
+                          </tbody>
+                          <tfoot>
+                            <tr><td>Total</td><td>{int(rows.reduce((a, d) => a + d.used, 0))}</td><td>{usd(round2(rows.reduce((a, d) => a + d.amount, 0)))}</td><td>{usd(round2(rows.reduce((a, d) => a + d.week, 0)))}</td></tr>
+                          </tfoot>
+                        </table>
+                      );
+                    })}
+                    <p className="note">Dollars are the amount taken off. They don&apos;t change what the deposit should be.</p>
                   </>
                 )}
               </section>

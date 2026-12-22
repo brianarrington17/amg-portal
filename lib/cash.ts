@@ -48,6 +48,16 @@ export const SALES_COLUMNS = "store_id,business_date,net_sales,tax,donation_tota
 
 export type DetailRow = { store_id: string; business_date: string; section: string; name: string; quantity: number | null; total: number | null };
 
+/** Discounts to watch, by the register's own names. The Audit Sheet's "Employee Meals" line is the 100% one only. */
+export const DISCOUNTS = [
+  { group: "Meal discounts", name: "Employee 100%", label: "Corporate meals (100% off)" },
+  { group: "Meal discounts", name: "Employee 50%", label: "Employee meals (50% off)" },
+  { group: "Comps and typed-in discounts", name: "Order Comp", label: "Order comp" },
+  { group: "Comps and typed-in discounts", name: "Item Comp", label: "Item comp" },
+  { group: "Comps and typed-in discounts", name: "$ Discount", label: "$ Discount" },
+] as const;
+export const DISCOUNT_GROUPS = [...new Set(DISCOUNTS.map((d) => d.group))];
+
 export type Line = { label: string; amount: number; note?: string };
 export type Register = {
   /** Lines that put cash in the deposit, starting with Report Sales. */
@@ -57,7 +67,8 @@ export type Register = {
   /** What the deposit should be before anything entered by hand. */
   expected: number;
   counts: { label: string; n: number }[];
-  employeeMeals: number;
+  /** Same order as DISCOUNTS. */
+  discounts: { used: number; amount: number }[];
 };
 
 export const round2 = (n: number) => Math.round(n * 100 + (n < 0 ? -1e-6 : 1e-6)) / 100;
@@ -124,7 +135,10 @@ export function registerDay(s: SalesDay, detail: DetailRow[]): Register {
       { label: "Mobile", n: dest(isMobile) },
       { label: "Delivery", n: dest(isDelivery) },
     ],
-    employeeMeals: detail.filter((r) => r.section === "Discounts" && r.name === "Employee 100%").reduce((a, r) => a + v(r.total), 0),
+    discounts: DISCOUNTS.map((m) => {
+      const rows = detail.filter((r) => r.section === "Discounts" && r.name === m.name);
+      return { used: rows.reduce((a, r) => a + v(r.quantity), 0), amount: round2(rows.reduce((a, r) => a + v(r.total), 0)) };
+    }),
   };
 }
 
