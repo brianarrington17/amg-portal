@@ -12,7 +12,7 @@ import { getOutlook, type Outlook } from "@/lib/projection";
 type Supa = Awaited<ReturnType<typeof getSession>>["supabase"];
 
 export type Answer = { store_id: string; flag_key: string; flag_date: string; category: string; title: string; figures: string; reasons: string[]; note: string | null; answered_by: string | null; updated_at: string };
-export type Check = CheckItem & { date: string; done: boolean; hint?: string; locked?: boolean; by?: string | null };
+export type Check = CheckItem & { date: string; done: boolean; hint?: string; locked?: boolean; by?: (string | null)[] };
 export type LaborDay = { date: string; used: number | null; usual: number | null; missing: boolean };
 export type LaborWeek = { start: string; days: LaborDay[]; sales: number | null; matrix: number | null };
 
@@ -104,10 +104,10 @@ export async function loadLanding(supabase: Supa, stores: Store[]): Promise<Land
     Promise.all(stores.map((s) => loadStore(supabase, s, today))),
     supabase.from("daily_checks").select("store_id,check_date,item,done_by").in("store_id", ids).gte("check_date", monday),
     supabase.from("flag_answers").select("store_id,flag_key,flag_date,category,title,figures,reasons,note,answered_by,updated_at").in("store_id", ids).gte("flag_date", plus(today, -14)),
-    supabase.from("cash_balance").select("store_id").in("store_id", ids).eq("business_date", yesterday),
+    supabase.from("cash_balance").select("store_id,entered_by,updated_by").in("store_id", ids).eq("business_date", yesterday),
   ]);
   const ticks = new Map((checks.data ?? []).map((c) => [`${c.store_id} ${c.check_date} ${c.item}`, c.done_by as string]));
-  const balanced = new Set((cash.data ?? []).map((c) => c.store_id as string));
+  const balanced = new Map((cash.data ?? []).map((c) => [c.store_id as string, (c.updated_by ?? c.entered_by) as string | null]));
 
   return stores.map((store, i) => {
     const d = data[i], outlook = outlooks[i];
@@ -119,15 +119,15 @@ export async function loadLanding(supabase: Supa, stores: Store[]): Promise<Land
     const toCheck = (item: CheckItem): Check => {
       const date = checkDate(item, today);
       if (item.auto === "cash") {
-        return closedYesterday ? { ...item, date, done: true, title: "No cash to balance", hint: "Closed yesterday." } : { ...item, date, done: balanced.has(store.id) };
+        return closedYesterday ? { ...item, date, done: true, title: "No cash to balance", hint: "Closed yesterday." } : { ...item, date, done: balanced.has(store.id), by: [balanced.get(store.id) ?? null] };
       }
       if (item.auto === "flags") {
         return open
           ? { ...item, date, done: false, title: `Answer ${open === 1 ? "1 flag" : `${open} flags`} below`, hint: "Checks itself off once each one has an answer." }
-          : { ...item, date, done: true, title: flags.length ? "All flags answered" : "No flags to answer today" };
+          : { ...item, date, done: true, by: flags.map((f) => f.answer!.answered_by), title: flags.length ? "All flags answered" : "No flags to answer today" };
       }
       const done = ticks.has(`${store.id} ${date} ${item.id}`);
-      return { ...item, date, done, by: ticks.get(`${store.id} ${date} ${item.id}`), locked: !!item.openFirst && !done && !ticks.has(`${store.id} ${date} ${openedId(item.id)}`) };
+      return { ...item, date, done, by: [ticks.get(`${store.id} ${date} ${item.id}`) ?? null], locked: !!item.openFirst && !done && !ticks.has(`${store.id} ${date} ${openedId(item.id)}`) };
     };
     const daily = DAILY[store.brand].map(toCheck), mondayItems = MONDAY[store.brand].map(toCheck);
 
