@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   title: "AMG Portal",
   description: "Arrington Management Group store stats and scorecard",
   appleWebApp: { capable: true, title: "AMG Portal" },
+  // The browser tab icon is app/favicon.ico. This one is for the iPhone home screen.
+  icons: { apple: { url: "/brand/icon-180.png", sizes: "180x180" } },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#26282C" };
 
