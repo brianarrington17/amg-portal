@@ -21,8 +21,6 @@ const DRIVE_THRU: CheckItem = {
   go: { label: "Open Daypart Data", href: (s, d) => `/daypart?store=${s}&date=${d}` },
 };
 const FLAGS: CheckItem = { id: "flags", title: "Answer your flags", auto: "flags", go: { label: "See what needs you", href: () => "#flags" } };
-const JOLT = { label: "Open Jolt", href: () => "https://app.joltup.com" };
-const TEMPS: CheckItem = { id: "temp_log", title: "Finish temperature logs and Pride Guides in Jolt", hint: "The next morning this page shows any that were missed, out of range or rushed.", go: JOLT };
 const WASTE: CheckItem = { id: "waste", title: "Record waste", hint: "Keep using the waste sheet for now." };
 const AUDIT_SHEET: CheckItem = { id: "cash", title: "Balance yesterday's cash", hint: "Keep using the Audit Sheet until this store's register reports are connected." };
 
@@ -36,7 +34,6 @@ export const DAILY: Record<Store["brand"], CheckItem[]> = {
     DRIVE_THRU,
     FLAGS,
     { id: "week_ahead", title: "Check today's projection and weather", hint: "Make sure the crew fits the day.", go: { label: "See the week ahead", href: () => "#week" } },
-    TEMPS,
     WASTE,
   ],
   Bojangles: [
@@ -44,13 +41,11 @@ export const DAILY: Record<Store["brand"], CheckItem[]> = {
     DRIVE_THRU,
     FLAGS,
     { id: "week_ahead", title: "Check today's weather", hint: "Make sure the crew fits the day.", go: { label: "See the week ahead", href: () => "#week" } },
-    TEMPS,
     WASTE,
   ],
   AEI: [
     AUDIT_SHEET,
     FLAGS,
-    { id: "pride_stride", title: "Finish the AM and PM Pride Stride in Jolt", hint: "The next morning this page shows any that were missed or rushed.", go: JOLT },
     { id: "cigarettes", title: "Count cigarettes each shift", hint: "Keep using the count sheet for now." },
     { id: "lotto", title: "Print and staple lotto activation slips", hint: "They go in the colored envelope by day." },
   ],

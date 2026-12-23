@@ -272,7 +272,6 @@ function register({ sales: rows }: FlagInput, last: string, flags: Flag[]) {
   }
 }
 
-const JOLT = { href: "https://app.joltup.com", linkLabel: "Open Jolt" };
 const isTemps = (l: JoltList) => l.kind === "temperature";
 /** "Drive-Thru Reach-In Cooler - 32-40°F" -> "Drive-Thru Reach-In Cooler" */
 const itemName = (s: string) => s.split(/ - |\s+[<>≤≥]/)[0];
@@ -293,7 +292,7 @@ function jolt({ joltLists, joltReadings, sales: register }: FlagInput, last: str
       sub: `${lists.length - missed.length} of ${lists.length} temperature logs and inspections were submitted in Jolt.`,
       figure: String(missed.length), usual: `of ${lists.length} lists`, heading: "Lists that were not submitted",
       list: missed.map((l) => ({ name: l.list, detail: l.items ? `${l.items} items answered${l.person ? ` by ${l.person}` : ""}, never submitted` : "Not started", value: l.items ? "Partly done" : "Missed" })),
-      explain: "A list only counts once someone taps submit in Jolt.", ...JOLT, ask: "What happened?", reasons: ["Short staffed", "Forgot to submit it", "Tablet problem", "Will follow up with the shift lead"],
+      explain: "A list only counts once someone taps submit in Jolt.", ask: "What happened?", reasons: ["Short staffed", "Forgot to submit it", "Tablet problem", "Will follow up with the shift lead"],
     });
   }
 
@@ -309,7 +308,7 @@ function jolt({ joltLists, joltReadings, sales: register }: FlagInput, last: str
         name: itemName(r.item), detail: [r.allowed && (r.allowed.startsWith("target") ? r.allowed : `should be ${r.allowed}`), r.person, before.has(r.item) && "also the day before"].filter(Boolean).join(", ") || "Marked red in Jolt",
         value: `${n(r.reading)}°F`,
       })),
-      explain: "Hot food above its range and readings of 0° (not in use) are left out.", ...JOLT, ask: "What was done about it?", reasons: ["Rechecked, now in range", "Food thrown out", "Repair called in", "Entered wrong"],
+      explain: "Hot food above its range and readings of 0° (not in use) are left out.", ask: "What was done about it?", reasons: ["Rechecked, now in range", "Food thrown out", "Repair called in", "Entered wrong"],
     });
   }
 
@@ -322,7 +321,7 @@ function jolt({ joltLists, joltReadings, sales: register }: FlagInput, last: str
       figure: mss(Math.min(...fast.map((l) => l.seconds!))), usual: "fastest", heading: "Time from the first item to the last",
       list: fast.map((l) => ({ name: l.list, detail: `${l.person ? `${l.person}, ` : ""}${l.items} items, ${(l.seconds! / l.items).toFixed(1)} seconds each`, value: mss(l.seconds) })),
       explain: `Flags anything under ${L.seconds / 60} minutes, or under ${L.secondsPerItem} seconds an item. Someone may have written readings down first and typed them in later, so ask before assuming.`,
-      ...JOLT, ask: "What did you find out?", reasons: ["Written down first, typed in later", "Talked with them", "Will watch the next one"],
+      ask: "What did you find out?", reasons: ["Written down first, typed in later", "Talked with them", "Will watch the next one"],
     });
   }
   if (temps.length && !off.length && temps.every((l) => l.submitted)) wins.push(`Every temperature log was done ${day}, with nothing out of range.`);
