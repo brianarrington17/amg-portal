@@ -113,7 +113,7 @@ export async function StoreHome({ store }: { store: Store }) {
 
   return (
     <div className="page" data-theme={THEME_OF[store.brand]}>
-      <Nav me={me} active="home" />
+      <Nav me={me} active="stores" />
       {stores.length > 1 && <ViewAs current={store.id} admin={me.role === "company_admin"} stores={stores.map((s) => ({ id: s.id, label: `${s.name}, ${s.location}` }))} />}
       <main className="wrap home">
         <StoreBand brand={store.brand} title={store.name} sub={`${store.location} · ${niceDate(today, { weekday: "long", month: "long", day: "numeric" })}`} />

@@ -52,6 +52,7 @@ export async function markDaypartOpened(storeId: string): Promise<void> {
     { onConflict: "store_id,check_date,item", ignoreDuplicates: true },
   );
   revalidatePath("/");
+  revalidatePath("/stores");
 }
 
 export async function saveAnswer(_prev: Result, form: FormData): Promise<Result> {

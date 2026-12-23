@@ -13,10 +13,10 @@ export async function StoreList() {
   const admin = me.role === "company_admin";
   return (
     <div className="page" data-theme={themeFor(stores)}>
-      <Nav me={me} active="home" />
+      <Nav me={me} active="stores" />
       <main className="wrap home">
         <div>
-          <h1>{admin ? "All stores" : "Your stores"} · {niceDate(todayET())}</h1>
+          <h1>{admin ? "Store Checklists" : "Your stores"} · {niceDate(todayET())}</h1>
           <p className="sub">{admin ? "Pick a store to see exactly what its manager sees." : "Pick a store to open its page."}</p>
         </div>
         {pages[0].noTables && <p className="card">Checklists and answers can&apos;t be saved yet. Their tables still need to be set up in Supabase (009_landing_page.sql).</p>}
@@ -35,9 +35,9 @@ export async function StoreList() {
                   <span className="sub">This week</span>
                   {p.outlook.status === "ready" ? <><b>{money(p.outlook.weekToDate)} so far</b><span className="sub">{money(p.outlook.projectedWeek)} projected</span></> : <span>Sales coming soon</span>}
                 </div>
-                <Link className="goto" href={`/?store=${p.store.id}`}>{admin ? "View as" : "Open"}<span className="sr"> {p.store.name}</span></Link>
+                <Link className="goto" href={`/stores?store=${p.store.id}`}>{admin ? "View as" : "Open"}<span className="sr"> {p.store.name}</span></Link>
                 {waiting.length > 0 && (
-                  <p className="stores-fb"><Link href={`/?store=${p.store.id}#feedback`}>{waiting.length === 1 ? "1 customer feedback" : `${waiting.length} customer feedbacks`} to answer</Link>, {waiting.length > 1 && "oldest "}{oldest ? `open ${oldest} day${oldest > 1 ? "s" : ""}` : "came in today"}</p>
+                  <p className="stores-fb"><Link href={`/stores?store=${p.store.id}#feedback`}>{waiting.length === 1 ? "1 customer feedback" : `${waiting.length} customer feedbacks`} to answer</Link>, {waiting.length > 1 && "oldest "}{oldest ? `open ${oldest} day${oldest > 1 ? "s" : ""}` : "came in today"}</p>
                 )}
                 {p.flags.length > 0 ? (
                   <details className="fold">

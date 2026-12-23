@@ -3,9 +3,11 @@ import { ROLE_LABEL } from "@/lib/data";
 import type { Me } from "@/lib/session";
 import { NavMenu } from "./nav-menu";
 
-export type Page = "home" | "board" | "scoreboard" | "daypart" | "sales" | "cash" | "entry";
+export type Page = "home" | "stores" | "board" | "scoreboard" | "daypart" | "sales" | "cash" | "entry";
 
 export function Nav({ me, active }: { me: Me; active: Page }) {
+  // Only the company has a separate home (the scorecard). For everyone else the store pages are home.
+  const company = me.role === "company_admin";
   return (
     <header className="top">
       <div className="wrap bar">
@@ -14,7 +16,8 @@ export function Nav({ me, active }: { me: Me; active: Page }) {
           <span>Portal</span>
         </Link>
         <nav>
-          <Link href="/" aria-current={active === "home" ? "page" : undefined}>Home</Link>
+          <Link href="/" aria-current={active === "home" || (active === "stores" && !company) ? "page" : undefined}>Home</Link>
+          {company && <Link href="/stores" aria-current={active === "stores" ? "page" : undefined}>Store Checklists</Link>}
           <NavMenu
             label="Drive-Thru"
             items={[

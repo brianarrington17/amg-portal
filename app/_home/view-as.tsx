@@ -13,11 +13,11 @@ export function ViewAs({ current, stores, admin }: Props) {
       <div className="wrap">
         <label>
           {admin ? "Viewing as the manager of" : "Viewing"}
-          <select value={current} onChange={(e) => router.push(`/?store=${e.target.value}`)}>
+          <select value={current} onChange={(e) => router.push(`/stores?store=${e.target.value}`)}>
             {stores.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </label>
-        <Link className="goto quiet" href="/">Back to all stores</Link>
+        <Link className="goto quiet" href="/stores">Back to {admin ? "Store Checklists" : "all stores"}</Link>
         {admin && <span>Anything you check off or answer here is saved under your name.</span>}
       </div>
     </div>
