@@ -42,7 +42,7 @@ export async function saveDay(_prev: SaveState, formData: FormData): Promise<Sav
 
   const { error } = await supabase.from("drive_thru_daily").upsert(row, { onConflict: "store_id,business_date" });
   if (error) return { ok: false, message: "Not saved. Your login may not have access to this store." };
-  revalidatePath("/");
+  revalidatePath("/drive-thru");
   revalidatePath("/entry");
   return { ok: true, message: `Saved ${store.name} for ${business_date}.`, at: Date.now() };
 }
