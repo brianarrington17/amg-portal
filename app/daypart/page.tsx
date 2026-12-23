@@ -5,6 +5,8 @@ import { THEME_OF } from "@/lib/theme";
 import { Nav } from "../nav";
 import { DayStep } from "../day-step";
 import { StoreBand } from "../store-band";
+import { canRunStore } from "@/lib/landing";
+import { Opened } from "./opened";
 
 type Daypart = {
   store_id: string;
@@ -53,6 +55,7 @@ export default async function DaypartPage({ searchParams }: PageProps<"/daypart"
   return (
     <div className="page" data-theme={one ? THEME_OF[one.brand] : "amg"}>
       <Nav me={me} active="daypart" />
+      {one && day === yesterday && canRunStore(me) && <Opened store={one.id} />}
       <main className="wrap">
         {one && <StoreBand brand={one.brand} title={one.name} sub={one.location} />}
         <form className="filters" method="get">

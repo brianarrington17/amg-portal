@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { setCheck } from "./actions";
 
-export type Row = { id: string; title: string; hint?: string; date: string; done: boolean; auto: boolean; href?: string; label?: string };
+export type Row = { id: string; title: string; hint?: string; date: string; done: boolean; auto: boolean; locked?: boolean; href?: string; label?: string };
 
 function Item({ store, row, canEdit }: { store: string; row: Row; canEdit: boolean }) {
   const [done, setDone] = useOptimistic(row.done);
@@ -22,7 +22,7 @@ function Item({ store, row, canEdit }: { store: string; row: Row; canEdit: boole
     });
   return (
     <li className={done ? "ck-item done" : "ck-item"}>
-      <label className="ck-box"><input type="checkbox" aria-label={row.title} checked={done} disabled={row.auto || !canEdit} onChange={(e) => toggle(e.target.checked)} /></label>
+      <label className="ck-box"><input type="checkbox" aria-label={row.title} checked={done} disabled={row.auto || row.locked || !canEdit} onChange={(e) => toggle(e.target.checked)} /></label>
       <div>
         <h3>{row.title}</h3>
         {row.hint && <p>{row.hint}</p>}

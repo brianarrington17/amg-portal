@@ -96,12 +96,12 @@ export async function StoreHome({ store }: { store: Store }) {
   const { supabase, me, stores } = await getSession();
   const today = todayET(), yesterday = plus(today, -1);
   const [[page], history] = await Promise.all([loadLanding(supabase, [store]), loadHistory(supabase, store)]);
-  const names = await loadNames(supabase, history.map((a) => a.answered_by));
+  const names = await loadNames(supabase, [...history.map((a) => a.answered_by), ...[...page.daily, ...page.monday].map((c) => c.by ?? null)]);
   const { outlook, flags, wins, labor } = page;
   const canEdit = canRunStore(me) && !page.noTables;
   const done = page.counted.filter((c) => c.done).length;
   const open = flags.filter((f) => !f.answer).length;
-  const rows = (list: Check[]): Row[] => list.map((c) => ({ id: c.id, title: c.title, hint: c.hint, date: c.date, done: c.done, auto: !!c.auto, href: c.go?.href(store.id, yesterday), label: c.go?.label }));
+  const rows = (list: Check[]): Row[] => list.map((c) => ({ id: c.id, title: c.title, hint: c.locked ? `${c.go?.label} first, then you can check this off.` : c.done && names.has(c.by ?? "") ? `Checked off by ${names.get(c.by ?? "")}.` : c.hint, locked: c.locked, date: c.date, done: c.done, auto: !!c.auto, href: c.go?.href(store.id, yesterday), label: c.go?.label }));
   const isMonday = page.counted.length > page.daily.length;
   const next = outlook.weather.filter((w) => w.date > outlook.weekEnd);
   const hasReports = store.has_drive_thru || store.brand === "DQ" || !!page.joltThrough;

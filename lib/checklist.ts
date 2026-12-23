@@ -14,10 +14,15 @@ export type CheckItem = {
   go?: { label: string; href: (store: string, yesterday: string) => string };
   /** Ticks itself from saved data instead of by hand. */
   auto?: "cash" | "flags";
+  /** Can only be ticked once someone who runs the store has opened its page for this store that day. */
+  openFirst?: boolean;
 };
 
+/** The daily_checks row that says an openFirst item's page was opened. */
+export const openedId = (item: string) => `${item}_opened`;
+
 const DRIVE_THRU: CheckItem = {
-  id: "drive_thru", title: "Go over yesterday's drive-thru times", hint: "See which part of the day ran slow before today starts.",
+  id: "drive_thru", title: "Go over yesterday's drive-thru times", hint: "See which part of the day ran slow before today starts.", openFirst: true,
   go: { label: "Open Daypart Data", href: (s, d) => `/daypart?store=${s}&date=${d}` },
 };
 const FLAGS: CheckItem = { id: "flags", title: "Answer your flags", auto: "flags", go: { label: "See what needs you", href: () => "#flags" } };

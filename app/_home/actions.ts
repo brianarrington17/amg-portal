@@ -1,9 +1,9 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { getSession } from "@/lib/session";
 import { todayET } from "@/lib/format";
-import { DAILY, MONDAY } from "@/lib/checklist";
+import { DAILY, MONDAY, openedId } from "@/lib/checklist";
 import { canRunStore, checkDate, storeFlags } from "@/lib/landing";
 
 export type Result = { ok: boolean; message: string };
@@ -26,12 +26,30 @@ export async function setCheck(storeId: string, itemId: string, date: string, do
     return { ok: false, message: "A new day has started, so the list is fresh. Check it off again." };
   }
   const table = supabase.from("daily_checks");
+  if (done && item.openFirst) {
+    const { data } = await supabase.from("daily_checks").select("item").eq("store_id", store.id).eq("check_date", today).eq("item", openedId(item.id));
+    if (!data?.length) {
+      refresh();
+      return { ok: false, message: `${item.go?.label} first, then check this off.` };
+    }
+  }
   const { error } = done
     ? await table.upsert({ store_id: store.id, check_date: today, item: item.id, done_by: me.id }, { onConflict: "store_id,check_date,item", ignoreDuplicates: true })
     : await table.delete().eq("store_id", store.id).eq("check_date", today).eq("item", item.id);
   if (error) return FAILED;
   refresh();
   return { ok: true, message: "" };
+}
+
+/** Someone who runs this store opened yesterday's daypart data for one store, so the checklist item can now be ticked. */
+export async function markDaypartOpened(storeId: string): Promise<void> {
+  const { supabase, me, store } = await managed(String(storeId));
+  if (!store) return;
+  await supabase.from("daily_checks").upsert(
+    { store_id: store.id, check_date: todayET(), item: openedId("drive_thru"), done_by: me.id },
+    { onConflict: "store_id,check_date,item", ignoreDuplicates: true },
+  );
+  revalidatePath("/");
 }
 
 export async function saveAnswer(_prev: Result, form: FormData): Promise<Result> {

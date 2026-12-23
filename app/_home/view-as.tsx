@@ -18,7 +18,7 @@ export function ViewAs({ current, stores, admin }: Props) {
           </select>
         </label>
         <Link className="goto quiet" href="/">Back to all stores</Link>
-        {admin && <span>View only. Managers check off items and answer flags themselves.</span>}
+        {admin && <span>Anything you check off or answer here is saved under your name.</span>}
       </div>
     </div>
   );

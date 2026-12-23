@@ -1,7 +1,7 @@
 import type { Me, getSession } from "@/lib/session";
 import type { Store } from "@/lib/data";
 import { todayET } from "@/lib/format";
-import { DAILY, MONDAY, type CheckItem } from "@/lib/checklist";
+import { DAILY, MONDAY, openedId, type CheckItem } from "@/lib/checklist";
 import { countedHours, findFlags, median, neverClockedOut, realShifts, type DaypartRow, type DriveThruRow, type Flag, type JoltList, type JoltReading, type SalesRow, type ShiftRow } from "@/lib/flags";
 import { matrixHours } from "@/lib/matrix";
 import { holidayOn, mondayOf, plus } from "@/lib/projection-model";
@@ -12,7 +12,7 @@ import { getOutlook, type Outlook } from "@/lib/projection";
 type Supa = Awaited<ReturnType<typeof getSession>>["supabase"];
 
 export type Answer = { store_id: string; flag_key: string; flag_date: string; category: string; title: string; figures: string; reasons: string[]; note: string | null; answered_by: string | null; updated_at: string };
-export type Check = CheckItem & { date: string; done: boolean; hint?: string };
+export type Check = CheckItem & { date: string; done: boolean; hint?: string; locked?: boolean; by?: string | null };
 export type LaborDay = { date: string; used: number | null; usual: number | null; missing: boolean };
 export type LaborWeek = { start: string; days: LaborDay[]; sales: number | null; matrix: number | null };
 
@@ -35,8 +35,8 @@ export type Landing = {
   noTables: boolean;
 };
 
-/** Admins look at a manager's page without changing it. The database enforces the same rule. */
-export const canRunStore = (me: Me) => me.role === "general_manager" || me.role === "assistant_manager" || me.role === "multi_unit_leader";
+/** Who can check items off and answer flags. The database enforces the same rule (012_admin_checks.sql). */
+export const canRunStore = (me: Me) => me.role === "company_admin" || me.role === "general_manager" || me.role === "assistant_manager" || me.role === "multi_unit_leader";
 
 /** A report older than this says nothing about today. */
 const FRESH_DAYS = 4;
@@ -102,11 +102,11 @@ export async function loadLanding(supabase: Supa, stores: Store[]): Promise<Land
   const [outlooks, data, checks, answers, cash] = await Promise.all([
     getOutlook(supabase, stores),
     Promise.all(stores.map((s) => loadStore(supabase, s, today))),
-    supabase.from("daily_checks").select("store_id,check_date,item").in("store_id", ids).gte("check_date", monday),
+    supabase.from("daily_checks").select("store_id,check_date,item,done_by").in("store_id", ids).gte("check_date", monday),
     supabase.from("flag_answers").select("store_id,flag_key,flag_date,category,title,figures,reasons,note,answered_by,updated_at").in("store_id", ids).gte("flag_date", plus(today, -14)),
     supabase.from("cash_balance").select("store_id").in("store_id", ids).eq("business_date", yesterday),
   ]);
-  const ticks = new Set((checks.data ?? []).map((c) => `${c.store_id} ${c.check_date} ${c.item}`));
+  const ticks = new Map((checks.data ?? []).map((c) => [`${c.store_id} ${c.check_date} ${c.item}`, c.done_by as string]));
   const balanced = new Set((cash.data ?? []).map((c) => c.store_id as string));
 
   return stores.map((store, i) => {
@@ -126,7 +126,8 @@ export async function loadLanding(supabase: Supa, stores: Store[]): Promise<Land
           ? { ...item, date, done: false, title: `Answer ${open === 1 ? "1 flag" : `${open} flags`} below`, hint: "Checks itself off once each one has an answer." }
           : { ...item, date, done: true, title: flags.length ? "All flags answered" : "No flags to answer today" };
       }
-      return { ...item, date, done: ticks.has(`${store.id} ${date} ${item.id}`) };
+      const done = ticks.has(`${store.id} ${date} ${item.id}`);
+      return { ...item, date, done, by: ticks.get(`${store.id} ${date} ${item.id}`), locked: !!item.openFirst && !done && !ticks.has(`${store.id} ${date} ${openedId(item.id)}`) };
     };
     const daily = DAILY[store.brand].map(toCheck), mondayItems = MONDAY[store.brand].map(toCheck);
 
