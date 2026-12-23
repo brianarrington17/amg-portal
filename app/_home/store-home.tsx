@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getSession } from "@/lib/session";
 import type { Store } from "@/lib/data";
 import { TZ, money, niceDate, todayET } from "@/lib/format";
+import { loadFeedback } from "@/lib/feedback";
 import { canRunStore, loadHistory, loadLanding, loadNames, type Check, type Landing, type LaborWeek } from "@/lib/landing";
 import { plus } from "@/lib/projection-model";
 import type { DayWeather } from "@/lib/weather";
@@ -10,6 +11,7 @@ import { Nav } from "../nav";
 import { StoreBand } from "../store-band";
 import { AnswerForm } from "./answer-form";
 import { Items, type Row } from "./checklist";
+import { FeedbackSection } from "./feedback";
 import { ViewAs } from "./view-as";
 import { Week, type WeekDay } from "./week";
 
@@ -95,7 +97,7 @@ function Labor({ week, title, current }: { week: LaborWeek; title: string; curre
 export async function StoreHome({ store }: { store: Store }) {
   const { supabase, me, stores } = await getSession();
   const today = todayET(), yesterday = plus(today, -1);
-  const [[page], history] = await Promise.all([loadLanding(supabase, [store]), loadHistory(supabase, store)]);
+  const [[page], history, feedback] = await Promise.all([loadLanding(supabase, [store]), loadHistory(supabase, store), loadFeedback([store])]);
   const names = await loadNames(supabase, [...history.map((a) => a.answered_by), ...[...page.daily, ...page.monday].flatMap((c) => c.by ?? [])]);
   const doneBy = (c: Check) => (c.done ? [...new Set((c.by ?? []).flatMap((id) => names.get(id ?? "") ?? []))].join(" and ") : "");
   const { outlook, flags, wins, labor } = page;
@@ -132,6 +134,8 @@ export async function StoreHome({ store }: { store: Store }) {
             </details>
           )}
         </section>
+
+        <FeedbackSection store={store.id} status={feedback.status} list={feedback.byStore.get(store.id) ?? []} canEdit={canRunStore(me)} />
 
         <section id="week">
           <h2>{outlook.status === "ready" && outlook.projectedRest ? `Expect about ${money(Math.round(outlook.projectedRest / 100) * 100)} more this week` : "Your week ahead"}</h2>

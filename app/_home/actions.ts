@@ -5,6 +5,8 @@ import { getSession } from "@/lib/session";
 import { todayET } from "@/lib/format";
 import { DAILY, MONDAY, openedId } from "@/lib/checklist";
 import { canRunStore, checkDate, storeFlags } from "@/lib/landing";
+import { ROLE_LABEL } from "@/lib/data";
+import { sendResponse, type SendResult } from "@/lib/feedback";
 
 export type Result = { ok: boolean; message: string };
 const FAILED: Result = { ok: false, message: "Not saved. Try again, and if it keeps happening, tell Brian." };
@@ -73,4 +75,24 @@ export async function saveAnswer(_prev: Result, form: FormData): Promise<Result>
   if (error) return FAILED;
   refresh();
   return { ok: true, message: "Saved." };
+}
+
+const SENT: Record<SendResult, Result> = {
+  sent: { ok: true, message: "Sent to Asana. This one stays open." },
+  closed: { ok: true, message: "Sent to Asana and closed." },
+  already_closed: { ok: false, message: "This one was already closed in Asana, so nothing was sent." },
+  not_yours: { ok: false, message: "This feedback isn't filed under this store in Asana anymore." },
+  not_closed: { ok: false, message: "Your response is in Asana, but the task didn't close. Press Send and close again. It won't post twice." },
+  failed: { ok: false, message: "Asana didn't confirm it. Try again. It won't post twice." },
+};
+
+/** Sends a manager's response to customer feedback back to its Asana task. */
+export async function respondToFeedback(form: FormData): Promise<Result> {
+  const { me, store } = await managed(String(form.get("store") ?? ""));
+  if (!store) return { ok: false, message: "This view can't answer feedback." };
+  const note = String(form.get("note") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 4000);
+  if (!note) return { ok: false, message: "Write what you did for the customer first." };
+  const result = await sendResponse(store, String(form.get("id") ?? ""), `${me.full_name || me.email} (${ROLE_LABEL[me.role]})`, note, form.get("close") === "yes");
+  if (result !== "failed" && result !== "not_closed") refresh();
+  return SENT[result];
 }

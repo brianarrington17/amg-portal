@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { Role, Store } from "@/lib/data";
+import { isFullName } from "@/lib/name";
 
 export type Me = { id: string; email: string; full_name: string | null; role: Role };
 
@@ -19,6 +20,7 @@ export const getSession = cache(async () => {
     await supabase.auth.signOut();
     redirect("/login?error=inactive");
   }
+  if (!isFullName(me.full_name)) redirect("/auth/name");
   const { data: stores } = await supabase
     .from("stores")
     .select("id,name,brand,location,has_drive_thru")
