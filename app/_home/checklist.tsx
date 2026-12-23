@@ -30,6 +30,7 @@ function Item({ store, row, canEdit }: { store: string; row: Row; canEdit: boole
       </div>
       {!row.href ? <span className="pill">Page coming soon</span>
         : row.href.startsWith("#") ? !done && <a className="goto" href={row.href}>{row.label}</a>
+        : row.href.startsWith("https") ? <a className="goto" href={row.href} target="_blank" rel="noreferrer">{row.label}</a>
         : <Link className="goto" href={row.href}>{row.label}</Link>}
     </li>
   );

@@ -2,7 +2,7 @@ import type { Me, getSession } from "@/lib/session";
 import type { Store } from "@/lib/data";
 import { todayET } from "@/lib/format";
 import { DAILY, MONDAY, type CheckItem } from "@/lib/checklist";
-import { countedHours, findFlags, median, neverClockedOut, realShifts, type DaypartRow, type DriveThruRow, type Flag, type SalesRow, type ShiftRow } from "@/lib/flags";
+import { countedHours, findFlags, median, neverClockedOut, realShifts, type DaypartRow, type DriveThruRow, type Flag, type JoltList, type JoltReading, type SalesRow, type ShiftRow } from "@/lib/flags";
 import { matrixHours } from "@/lib/matrix";
 import { holidayOn, mondayOf, plus } from "@/lib/projection-model";
 import { getOutlook, type Outlook } from "@/lib/projection";
@@ -28,6 +28,7 @@ export type Landing = {
   labor: { thisWeek: LaborWeek; lastWeek: LaborWeek } | null;
   driveThruThrough: string | null;
   registerThrough: string | null;
+  joltThrough: string | null;
   /** Some store numbers could not be read just now. */
   failed: boolean;
   /** 009_landing_page.sql has not been run yet, so ticks and answers can't be saved. */
@@ -42,7 +43,7 @@ const FRESH_DAYS = 4;
 
 export const checkDate = (item: CheckItem, today: string) => (item.id.startsWith("mon_") ? mondayOf(today) : today);
 
-type StoreData = { dayparts: DaypartRow[]; driveThru: DriveThruRow[]; sales: SalesRow[]; shifts: ShiftRow[]; failed: boolean };
+type StoreData = { dayparts: DaypartRow[]; driveThru: DriveThruRow[]; sales: SalesRow[]; shifts: ShiftRow[]; joltLists: JoltList[]; joltReadings: JoltReading[]; failed: boolean };
 
 async function loadStore(supabase: Supa, store: Store, today: string): Promise<StoreData> {
   const none = Promise.resolve({ data: [], error: null });
@@ -51,15 +52,19 @@ async function loadStore(supabase: Supa, store: Store, today: string): Promise<S
   const pos = store.brand === "DQ";
   // Timecards run past the 1,000-row limit of one read, so they come in slices.
   const cuts = [-50, -34, -17, 0].map((d) => plus(today, d));
-  const [dayparts, driveThru, sales, ...shifts] = await Promise.all([
+  const [dayparts, driveThru, sales, joltLists, joltReadings, ...shifts] = await Promise.all([
     store.has_drive_thru ? table("drive_thru_daypart", "store_id,business_date,daypart,start_time,cars,total_sec,window_sec,menu_sec", plus(today, -39)) : none,
     store.has_drive_thru ? table("drive_thru_daily", "store_id,business_date,cars,cars_over_goal,longest_sec", plus(today, -33)) : none,
     pos ? table("sales_daily", "store_id,business_date,net_sales,order_count,discounts,voids,refunds,no_sale_count", plus(today, -53)) : none,
+    // Until 011_jolt.sql has been run these come back as errors, which just means no Jolt flags yet.
+    table("jolt_lists", "store_id,business_date,list,kind,person,items,submitted,seconds", plus(today, -FRESH_DAYS)),
+    table("jolt_readings", "store_id,business_date,list,item,person,reading,allowed,off_by", plus(today, -FRESH_DAYS - 1)),
     ...[0, 1, 2].map((i) => (pos ? table("timecard_shifts", "store_id,business_date,employee,job,time_in,time_out,total_hrs,ot_hrs", cuts[i], cuts[i + 1]) : none)),
   ]);
   const rows = <T,>(r: { data: unknown }) => (r.data ?? []) as T[];
   return {
     dayparts: rows<DaypartRow>(dayparts), driveThru: rows<DriveThruRow>(driveThru), sales: rows<SalesRow>(sales), shifts: shifts.flatMap((s) => rows<ShiftRow>(s)),
+    joltLists: rows<JoltList>(joltLists), joltReadings: rows<JoltReading>(joltReadings),
     failed: [dayparts, driveThru, sales, ...shifts].some((r) => r.error),
   };
 }
@@ -75,7 +80,7 @@ export async function storeFlags(supabase: Supa, store: Store) {
   return flagsFrom(await loadStore(supabase, store, today), today);
 }
 function flagsFrom(d: StoreData, today: string) {
-  const through = { driveThruThrough: newest(d.dayparts, today), registerThrough: newest(d.sales, today) };
+  const through = { driveThruThrough: newest(d.dayparts, today), registerThrough: newest(d.sales, today), joltThrough: newest(d.joltLists, today) };
   return { ...findFlags({ ...d, ...through }), ...through };
 }
 
@@ -106,7 +111,7 @@ export async function loadLanding(supabase: Supa, stores: Store[]): Promise<Land
 
   return stores.map((store, i) => {
     const d = data[i], outlook = outlooks[i];
-    const { flags: found, wins, driveThruThrough, registerThrough } = flagsFrom(d, today);
+    const { flags: found, wins, driveThruThrough, registerThrough, joltThrough } = flagsFrom(d, today);
     const flags = found.map((f) => ({ ...f, answer: ((answers.data ?? []) as Answer[]).find((a) => a.store_id === store.id && a.flag_key === f.key && a.flag_date === f.date) ?? null }));
     const open = flags.filter((f) => !f.answer).length;
     const closedYesterday = d.sales.some((r) => r.business_date === yesterday && Number(r.net_sales) === 0);
@@ -133,7 +138,7 @@ export async function loadLanding(supabase: Supa, stores: Store[]): Promise<Land
         thisWeek: laborWeek(store.id, d, monday, today, outlook.projectedWeek),
         lastWeek: laborWeek(store.id, d, lastStart, today, lastSales.length === 7 ? lastSales.reduce((a, r) => a + Number(r.net_sales), 0) : null),
       } : null,
-      driveThruThrough, registerThrough, failed: d.failed, noTables: !!(checks.error || answers.error),
+      driveThruThrough, registerThrough, joltThrough, failed: d.failed, noTables: !!(checks.error || answers.error),
     };
   });
 }

@@ -39,7 +39,7 @@ export async function StoreList() {
                       {p.flags.map((f) => <li key={`${f.key} ${f.date}`}><span className="sub">{f.category}</span><b>{f.title}</b>{f.answer ? <span>{[f.answer.reasons.join(", "), f.answer.note].filter(Boolean).join(": ")}</span> : <span className="miss">No answer yet</span>}</li>)}
                     </ul>
                   </details>
-                ) : <p className="sub stores-none">{p.driveThruThrough || p.registerThrough ? "No flags today." : p.store.has_drive_thru ? "No recent reports." : "Flags coming soon."}</p>}
+                ) : <p className="sub stores-none">{p.driveThruThrough || p.registerThrough || p.joltThrough ? "No flags today." : p.store.has_drive_thru ? "No recent reports." : "Flags coming soon."}</p>}
               </li>
             );
           })}

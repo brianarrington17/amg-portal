@@ -104,8 +104,8 @@ export async function StoreHome({ store }: { store: Store }) {
   const rows = (list: Check[]): Row[] => list.map((c) => ({ id: c.id, title: c.title, hint: c.hint, date: c.date, done: c.done, auto: !!c.auto, href: c.go?.href(store.id, yesterday), label: c.go?.label }));
   const isMonday = page.counted.length > page.daily.length;
   const next = outlook.weather.filter((w) => w.date > outlook.weekEnd);
-  const hasReports = store.has_drive_thru || store.brand === "DQ";
-  const through = [page.driveThruThrough && `Drive-thru reports are in through ${niceDate(page.driveThruThrough)}`, page.registerThrough && `register reports through ${niceDate(page.registerThrough)}`].filter(Boolean).join(", ");
+  const hasReports = store.has_drive_thru || store.brand === "DQ" || !!page.joltThrough;
+  const through = ([["drive-thru", page.driveThruThrough], ["register", page.registerThrough], ["Jolt", page.joltThrough]] as const).filter(([, d]) => d).map(([t, d], i) => `${i ? t : `${t[0].toUpperCase()}${t.slice(1)} reports are in`} through ${niceDate(d!)}`).join(", ");
   const updated = outlook.weatherUpdatedAt && new Date(outlook.weatherUpdatedAt).toLocaleString("en-US", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit" });
 
   return (
@@ -163,7 +163,7 @@ export async function StoreHome({ store }: { store: Store }) {
           </div>
           {!hasReports ? (
             <p className="card soon"><span className="pill">Coming soon</span>No daily reports are connected for this store yet. Flags will start with sales and fuel.</p>
-          ) : !page.driveThruThrough && !page.registerThrough ? (
+          ) : !page.driveThruThrough && !page.registerThrough && !page.joltThrough ? (
             <p className="card">No reports have come in for the last few days, so there is nothing to check yet.</p>
           ) : null}
           {flags.map((f) => {
@@ -184,7 +184,7 @@ export async function StoreHome({ store }: { store: Store }) {
                     {f.list?.map((l, i) => <div className="fl-row" key={i}><span>{l.name}<small>{l.detail}</small></span><b>{l.value}</b></div>)}
                   </div>
                   <p>{f.explain}</p>
-                  {f.href && <Link href={`${f.href}${f.href.includes("?") ? "&" : "?"}store=${store.id}`}>{f.linkLabel}</Link>}
+                  {f.href && (f.href.startsWith("https") ? <a href={f.href} target="_blank" rel="noreferrer">{f.linkLabel}</a> : <Link href={`${f.href}${f.href.includes("?") ? "&" : "?"}store=${store.id}`}>{f.linkLabel}</Link>)}
                   {f.answer && !canEdit && <p><b>{f.answer.reasons.join(", ")}</b>{f.answer.reasons.length > 0 && f.answer.note ? ": " : ""}{f.answer.note}</p>}
                   <AnswerForm store={store.id} flagKey={f.key} date={f.date} ask={f.ask} reasons={f.reasons} saved={f.answer && { reasons: f.answer.reasons, note: f.answer.note }} canEdit={canEdit} />
                 </div>

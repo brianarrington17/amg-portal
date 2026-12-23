@@ -18,6 +18,8 @@ export const LIMITS = {
   pace: { 2: 28, 3: 33, 4: 35, 5: 37 } as Record<number, number>,
   /** One day's register activity against 28 days: standard deviations above normal, and a floor. */
   register: { sd: 2.5 },
+  /** A Jolt list done faster than either of these looks rubber stamped. Short or barely started lists don't count. */
+  jolt: { seconds: 120, secondsPerItem: 5, minItems: 10 },
 };
 
 export type DaypartRow = { store_id: string; business_date: string; daypart: string; start_time: string; cars: number; total_sec: number | null; window_sec: number | null; menu_sec: number | null };
@@ -25,14 +27,20 @@ export type DriveThruRow = { store_id: string; business_date: string; cars: numb
 export type SalesRow = { store_id: string; business_date: string; net_sales: number; order_count: number | null; discounts: number | null; voids: number | null; refunds: number | null; no_sale_count: number | null };
 export type ShiftRow = { store_id: string; business_date: string; employee: string; job: string; time_in: string | null; time_out: string | null; total_hrs: number | null; ot_hrs: number | null };
 
+export type JoltList = { store_id: string; business_date: string; list: string; kind: "temperature" | "inspection"; person: string | null; items: number; submitted: boolean; seconds: number | null };
+export type JoltReading = { store_id: string; business_date: string; list: string; item: string; person: string | null; reading: number; allowed: string | null; off_by: number | null };
+
 export type FlagInput = {
   dayparts: DaypartRow[];
   driveThru: DriveThruRow[];
   sales: SalesRow[];
   shifts: ShiftRow[];
+  joltLists: JoltList[];
+  joltReadings: JoltReading[];
   /** Newest day on file from each source; null when there is nothing recent enough to judge. */
   driveThruThrough: string | null;
   registerThrough: string | null;
+  joltThrough: string | null;
 };
 
 export type Flag = {
@@ -100,6 +108,7 @@ export function findFlags(input: FlagInput): { flags: Flag[]; wins: string[] } {
     timecards(input, input.registerThrough, flags, wins);
     register(input, input.registerThrough, flags);
   }
+  if (input.joltThrough) jolt(input, input.joltThrough, flags, wins);
   return { flags: flags.sort((a, b) => b.weight - a.weight), wins };
 }
 
@@ -261,4 +270,60 @@ function register({ sales: rows }: FlagInput, last: string, flags: Flag[]) {
       ask: "What happened?", reasons: ["Large order corrected", "Promotion or event", "Training", "Looking into it"],
     });
   }
+}
+
+const JOLT = { href: "https://app.joltup.com", linkLabel: "Open Jolt" };
+const isTemps = (l: JoltList) => l.kind === "temperature";
+/** "Drive-Thru Reach-In Cooler - 32-40°F" -> "Drive-Thru Reach-In Cooler" */
+const itemName = (s: string) => s.split(/ - |\s+[<>≤≥]/)[0];
+
+/** Temperature logs and inspections from Jolt: were they done, were they in range, and were they rushed. */
+function jolt({ joltLists, joltReadings, sales: register }: FlagInput, last: string, flags: Flag[], wins: string[]) {
+  const lists = joltLists.filter((l) => l.business_date === last), temps = lists.filter(isTemps);
+  const closed = lists.every((l) => !l.items) && (!!holidayOn(last)?.closed || register.some((r) => r.business_date === last && n(r.net_sales) === 0));
+  if (closed) return;
+  const day = dayName(last);
+
+  const missed = lists.filter((l) => !l.submitted).sort((a, b) => Number(isTemps(b)) - Number(isTemps(a)));
+  if (missed.length) {
+    const t = missed.filter(isTemps).length, i = missed.length - t;
+    flags.push({
+      key: "jolt_missed", date: last, category: "Jolt lists", weight: 0.6 + 0.2 * t + 0.1 * i,
+      title: `${[t && plural(t, "temperature log"), i && plural(i, "inspection")].filter(Boolean).join(" and ")} not finished ${day}`,
+      sub: `${lists.length - missed.length} of ${lists.length} temperature logs and inspections were submitted in Jolt.`,
+      figure: String(missed.length), usual: `of ${lists.length} lists`, heading: "Lists that were not submitted",
+      list: missed.map((l) => ({ name: l.list, detail: l.items ? `${l.items} items answered${l.person ? ` by ${l.person}` : ""}, never submitted` : "Not started", value: l.items ? "Partly done" : "Missed" })),
+      explain: "A list only counts once someone taps submit in Jolt.", ...JOLT, ask: "What happened?", reasons: ["Short staffed", "Forgot to submit it", "Tablet problem", "Will follow up with the shift lead"],
+    });
+  }
+
+  const before = new Set(joltReadings.filter((r) => r.business_date === plus(last, -1)).map((r) => r.item));
+  const off = joltReadings.filter((r) => r.business_date === last).sort((a, b) => Number(before.has(b.item)) - Number(before.has(a.item)) || n(b.off_by) - n(a.off_by));
+  if (off.length) {
+    const again = new Set(off.filter((r) => before.has(r.item)).map((r) => r.item)).size;
+    flags.push({
+      key: "jolt_range", date: last, category: "Temperatures", weight: 0.8 + Math.min(0.5, off.length * 0.05) + (again ? 0.4 : 0),
+      title: `${plural(off.length, "temperature")} out of range ${day}`, sub: again ? `${plural(again, "item was", "items were")} also out of range the day before.` : "Outside the range set in Jolt.",
+      figure: String(off.length), usual: "out of range", heading: "Readings to check",
+      list: off.map((r) => ({
+        name: itemName(r.item), detail: [r.allowed && (r.allowed.startsWith("target") ? r.allowed : `should be ${r.allowed}`), r.person, before.has(r.item) && "also the day before"].filter(Boolean).join(", ") || "Marked red in Jolt",
+        value: `${n(r.reading)}°F`,
+      })),
+      explain: "Hot food above its range and readings of 0° (not in use) are left out.", ...JOLT, ask: "What was done about it?", reasons: ["Rechecked, now in range", "Food thrown out", "Repair called in", "Entered wrong"],
+    });
+  }
+
+  const L = LIMITS.jolt;
+  const fast = lists.filter((l) => l.seconds != null && l.items >= L.minItems && (l.seconds < L.seconds || l.seconds < L.secondsPerItem * l.items)).sort((a, b) => a.seconds! / a.items - b.seconds! / b.items);
+  if (fast.length) {
+    flags.push({
+      key: "jolt_speed", date: last, category: "Jolt lists", weight: 0.75 + 0.1 * fast.length,
+      title: `${plural(fast.length, "list was", "lists were")} filled in very fast ${day}`, sub: "Fast enough that the checks may not have been done.",
+      figure: mss(Math.min(...fast.map((l) => l.seconds!))), usual: "fastest", heading: "Time from the first item to the last",
+      list: fast.map((l) => ({ name: l.list, detail: `${l.person ? `${l.person}, ` : ""}${l.items} items, ${(l.seconds! / l.items).toFixed(1)} seconds each`, value: mss(l.seconds) })),
+      explain: `Flags anything under ${L.seconds / 60} minutes, or under ${L.secondsPerItem} seconds an item. Someone may have written readings down first and typed them in later, so ask before assuming.`,
+      ...JOLT, ask: "What did you find out?", reasons: ["Written down first, typed in later", "Talked with them", "Will watch the next one"],
+    });
+  }
+  if (temps.length && !off.length && temps.every((l) => l.submitted)) wins.push(`Every temperature log was done ${day}, with nothing out of range.`);
 }
